@@ -124,16 +124,15 @@ input[type=checkbox]:checked{background-color:var(--primary);border-color:var(--
 .press .pic img{position:absolute;left:50%;top:27px;transform:translate(-50%,-50%)}
 .press .pic svg{position:absolute;left:calc(50% - 10px);top:30px;width:20px;height:76px}
 .press .name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
-#v-bouquets .turn{position:absolute;top:166px;z-index:1;border:1px solid var(--border);background:var(--background)}
-#prev{left:max(8px,calc(50% - 168px))}
-#next{right:max(8px,calc(50% - 168px))}
-@media(hover:hover){#v-bouquets .turn:hover{background:var(--muted)}}
+#dots{position:sticky;bottom:0;margin-top:auto;padding:4px 0 28px;display:flex;justify-content:center;background:var(--background)}
+#dots button{width:16px;height:32px;display:grid;place-items:center;border-radius:6px}
+#dots button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ring-subtle)}
+#dots button[aria-current]::before{background:var(--foreground)}
 </style>
 <section id="v-bouquets" hidden style="flex-direction:column;flex:1;position:relative">
   <div class="bar"><button type="button" class="icon back" aria-label="Back to all bouquets"></button></div>
   <div id="pages" tabindex="-1" role="group" aria-label="Bouquets, newest first"></div>
-  <button type="button" class="icon turn" id="prev" aria-label="Newer bouquet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-  <button type="button" class="icon turn" id="next" aria-label="Older bouquet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+  <div id="dots" role="group" aria-label="Choose bouquet"></div>
 </section>
 
 <style>
@@ -392,16 +391,19 @@ function drawPages(g){
     p.append(bouquet(a,1),h,u);return p;
   }));
   pageAt=Math.min(pageAt,all.length-1);
+  $('dots').hidden=all.length<2;
   $('pages').scrollLeft=pageAt*$('pages').clientWidth;mark();
 }
 function mark(){
   const n=$('pages').children.length;
-  $('prev').hidden=!pageAt;$('next').hidden=pageAt>=n-1;
+  // at most seven dots, so they always fit; with more bouquets they follow along
+  const first=Math.max(0,Math.min(pageAt-3,n-7)),had=$('dots').contains(document.activeElement);
+  $('dots').replaceChildren(...[...Array(Math.min(n,7))].map((_,k)=>{const i=first+k,b=el('button');b.setAttribute('aria-label','Bouquet '+(i+1)+' of '+n);if(i===pageAt)b.setAttribute('aria-current','true');b.onclick=()=>turn(i-pageAt);return b}));
+  if(had)$('dots').children[pageAt-first].focus({preventScroll:true});
   [...$('pages').children].forEach((p,i)=>p.inert=i!==pageAt);
 }
 $('pages').addEventListener('scroll',()=>{if(view!=='bouquets')return;const p=Math.round($('pages').scrollLeft/$('pages').clientWidth);if(p!==pageAt){pageAt=p;mark()}});
 const turn=d=>{const p=$('pages').children[pageAt+d];p&&$('pages').scrollTo({left:p.offsetLeft-$('pages').offsetLeft,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
-$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
 addEventListener('keydown',e=>{if(view==='bouquets'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}});
 
 /* ---------- start ---------- */
