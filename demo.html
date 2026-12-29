@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bouquet notes, demo</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="geist.css">
+<style>
+:root{color-scheme:light;--background:#fff;--foreground:#0a0a0a;--primary:#171717;--primary-foreground:#fafafa;--muted:#f5f5f5;--muted-foreground:#737373;--border:#e5e5e5;--ring:#737373;--ring-subtle:#d9d9d9;--stem:#6f8f5a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--background);color:var(--foreground);font:17px/24px Geist,system-ui,sans-serif;overflow-x:clip;accent-color:var(--primary);caret-color:var(--foreground);-webkit-tap-highlight-color:transparent}
+main{max-width:480px;min-height:100vh;min-height:100dvh;margin:auto;display:flex;flex-direction:column;position:relative}
+h1{font-size:22px;line-height:28px;font-weight:600;margin:0;text-align:center}
+p{margin:0}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0}
+button{cursor:pointer;touch-action:manipulation}
+img{display:block;user-select:none;-webkit-user-drag:none}
+.small{font-size:14px;line-height:20px;color:var(--muted-foreground)}
+.btn{height:44px;padding:0 20px;border-radius:10px;background:var(--primary);color:var(--primary-foreground);font-size:14px;font-weight:500}
+.btn.outline{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--background);color:var(--foreground)}
+.btn.ghost{height:44px;padding:0 12px;background:none;color:var(--muted-foreground)}
+.icon{width:44px;height:44px;display:grid;place-items:center;border-radius:10px}
+@media(hover:hover){.btn.outline:hover,.btn.ghost:hover,.icon:hover{background:var(--muted)}.btn:not(.outline,.ghost):hover{background:#333}}
+:focus{outline:0}
+:focus-visible{outline:1px solid var(--ring)}
+.btn:not(.outline,.ghost):focus-visible,input[type=checkbox]:focus-visible{outline-offset:2px}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;flex:none;border:1px solid var(--muted-foreground);border-radius:5px;background:var(--background) center/14px no-repeat;cursor:pointer}
+input[type=checkbox]:checked{background-color:var(--primary);border-color:var(--primary);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fafafa' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin:12px 14px 0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+#list{list-style:none;margin:0;padding:0 24px}
+#list li{display:flex;align-items:center;min-height:52px;}
+#list li button{transition:color .15s}
+#list li.ok button{color:var(--muted-foreground)}
+#list label{display:grid;place-items:center;width:44px;height:44px;margin-left:-12px;flex:none;cursor:pointer}
+#list button{flex:1;min-height:44px;padding:10px 0 10px 2px;text-align:left;overflow-wrap:anywhere}
+#add{padding:0 24px}
+#draft{width:calc(100% + 20px);height:44px;margin-left:-10px;padding:0 10px;border:1px solid transparent;border-radius:10px}
+#draft::placeholder,textarea::placeholder{color:var(--muted-foreground);opacity:1}
+#draft:focus{border-color:var(--ring);outline:0}
+#added{display:flex;align-items:center;gap:12px;padding-left:10px}
+#garden{flex:1;position:relative;overflow:clip;margin-top:16px}
+#garden.some{min-height:300px}
+.fl{position:absolute;bottom:0}
+.fl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.fl button{position:absolute;left:0;top:0;width:100%;border-radius:12px}
+.fl img{width:100%}
+.new{animation:show .2s ease-out}
+@keyframes show{from{opacity:0}}
+#make{position:absolute;z-index:3;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#hint{position:absolute;inset:auto 24px 32px;text-align:center}
+</style>
+<section id="v-notes" style="display:flex;flex-direction:column;flex:1">
+  <div class="bar"><div id="slotNotes" role="status"></div><button type="button" class="btn ghost" id="toBouquets" hidden>Bouquets</button></div>
+  <p class="small" id="status" role="status" style="padding:0 24px" hidden></p>
+  <ul id="list" aria-label="Notes"></ul>
+  <form id="add"><input id="draft" aria-label="Write a new note" placeholder="Write here" autocomplete="off" enterkeyhint="done" maxlength="300"></form>
+  <p class="sr" id="told" role="status"></p>
+  <div id="garden"><p class="small" id="hint" hidden>Finish a note and a flower will grow.</p><button type="button" class="btn new" id="make" hidden>Make the bouquet</button></div>
+</section>
+
+<style>
+#n-body,#n-title{display:block;width:100%;resize:none;overflow:hidden;outline:0;box-shadow:none}
+#n-title{font-size:22px;line-height:28px;font-weight:600}
+#n-body{min-height:96px;margin:12px 0 0 34px;width:calc(100% - 34px)}
+.open{display:flex;gap:14px;align-items:flex-start}
+.open input{margin-top:4px}
+.open img{height:40px;margin-top:-6px;flex:none}
+#v-note.done #n-body{margin-left:0;width:100%;min-height:72px}
+#v-note.done .open{align-items:center}
+#v-note.done .open img{margin:0}
+</style>
+<section id="v-note" hidden>
+  <div class="bar"><button type="button" class="icon back" aria-label="Back"></button><button type="button" class="btn ghost" id="del">Delete</button></div>
+  <div id="n-bouquet"></div>
+  <div style="padding:24px">
+    <div class="open"><input type="checkbox" id="n-tick" aria-label="Finish this note"><img id="n-flower" alt=""><textarea id="n-title" rows="1" aria-label="Title" placeholder="Title"></textarea></div>
+    <textarea id="n-body" aria-label="Note" placeholder="Write more"></textarea>
+    <img id="n-grown" alt="" style="height:56px;margin:8px 0 0 34px" hidden>
+    <div id="n-done"><p class="small" id="n-date" style="margin:8px 0 20px"></p><button type="button" class="btn outline" id="n-back">Put back in the list</button></div>
+  </div>
+</section>
+
+<style>
+.bq{--k:1;position:relative;width:calc(200px*var(--k));height:calc(262px*var(--k));margin:auto}
+.bq>img,.bq>svg{position:absolute;pointer-events:none}
+.bq>button,.bq>span{position:absolute;transform:translate(-50%,-50%);border-radius:8px;transition:opacity .3s}
+.bq>button img,.bq>span img{width:100%}
+.bq>.dim{opacity:.22}
+</style>
+<style>
+#all{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 0;list-style:none;margin:12px auto 0;padding:0 12px 32px;width:100%}
+#all button{display:block;width:100%;padding:8px 0 10px;border-radius:10px;font-size:14px;line-height:20px}
+#all .bq{pointer-events:none;margin-bottom:10px}
+@media(hover:hover){#all button:hover{background:var(--muted)}}
+</style>
+<section id="v-all" hidden>
+  <div class="bar"><button type="button" class="icon back" aria-label="Back to notes"></button></div>
+  <h1 class="sr">Bouquets</h1>
+  <ul id="all"></ul>
+</section>
+
+<style>
+#pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+#pages::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:4px 16px 24px}
+.press{display:flex;flex-wrap:wrap;justify-content:center;list-style:none;margin:20px auto 0;padding:0;max-width:372px}
+.press li{width:25%}
+.press button{width:100%;padding:6px 4px 14px;font-size:14px;line-height:20px;border-radius:10px}
+.press .pic{display:block;position:relative;height:112px}
+.press .pic img{position:absolute;left:50%;top:27px;transform:translate(-50%,-50%)}
+.press .pic svg{position:absolute;left:calc(50% - 10px);top:30px;width:20px;height:76px}
+.press .name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+#dots{position:sticky;bottom:0;margin-top:auto;padding:4px 0 28px;display:flex;justify-content:center;background:var(--background)}
+#dots button{width:16px;height:32px;display:grid;place-items:center;border-radius:6px}
+#dots button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ring-subtle)}
+#dots button[aria-current]::before{background:var(--foreground)}
+</style>
+<section id="v-bouquets" hidden style="flex-direction:column;flex:1;position:relative">
+  <div class="bar"><button type="button" class="icon back" aria-label="Back to all bouquets"></button></div>
+  <div id="pages" tabindex="-1" role="group" aria-label="Bouquets, newest first"></div>
+  <div id="dots" role="group" aria-label="Choose bouquet"></div>
+</section>
+
+<div id="added" hidden><span class="small" id="addedText"></span><button type="button" class="btn outline" id="undo">Undo</button></div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), LS='bouquet-notes';
+// each bouquet is one kind of flower with its own paper; the kinds take turns
+// w: width in the garden, b: width in a bouquet, r: height divided by width, sx: where the stem meets the flower
+// spots: the seven flowers in a bouquet of 200 by 262. under, small, over: paper behind, small flowers, paper in front, as [x, y, width]
+const FL=[
+ {id:'tulip',name:'Tulip',w:58,b:31,r:1.04,sx:.55,spots:[[90,33],[56,55],[156,55],[123,31],[72,84],[125,78],[98,65]],under:[21,21.5,166.4],small:['daisies',27,36,147],over:[20.5,21,166.5]},
+ {id:'poppy',name:'Poppy',w:74,b:36,r:.97,sx:.5,spots:[[63,28],[141,22],[106,48],[162,60],[42,66],[72,90],[122,90]],under:[13.5,21.5,180.25],small:['violets',26.3,23,162.7],over:[21,21,165]},
+ {id:'sunflower',name:'Sunflower',w:80,b:40,r:.89,sx:.5,spots:[[80,36],[121,30],[46,64],[156,66],[112,64],[84,78],[122,96]],under:[21,21.5,166],small:['primroses',24.7,36,156.6],over:[20.2,21,167.3]},
+ {id:'calla',name:'Calla lily',w:57,b:31,r:1.51,sx:.36,spots:[[80,33],[128,30],[47,54],[166,56],[70,74],[134,68],[102,82]],under:[21,21.5,166],small:['clovers',33.9,36,148.1],over:[20.5,21,167.3]}];
+const MAX=7;
+const PLOT=[[.15,367,26],[.365,259,-10],[.605,336,14],[.845,250,-9],[.26,160,-8],[.485,172,8],[.725,150,8]]; // garden: x, height, how far the stem leans
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(t==='button')e.type='button';return e};
+const pic=f=>{const i=el('img');i.src=''+f.id+'.png';i.alt='';return i};
+const SVG='http://www.w3.org/2000/svg';
+const stem=(d,w=2)=>{const s=document.createElementNS(SVG,'svg');s.setAttribute('aria-hidden','true');for(const x of [].concat(d)){const p=document.createElementNS(SVG,'path');p.setAttribute('d',x);p.setAttribute('fill','none');p.setAttribute('stroke','var(--stem)');p.setAttribute('stroke-width',w);s.append(p)}return s};
+const name=n=>n.title.trim()||n.body.trim().split('\n')[0].slice(0,80)||'No title';
+const day=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'long'});
+const date=t=>{const d=new Date(t);return day(t)+(d.getFullYear()===new Date().getFullYear()?'':' '+d.getFullYear())};
+
+/* ---------- saving: one record per note, private to the person ---------- */
+let notes=new Map(),col=null,local=false,ready=false;
+const queue=new Map(),busy=new Set();            // newest unsaved version of a note; null means delete
+const clean=o=>({title:String(o.title??''),body:String(o.body??''),born:+o.born||0,done:+o.done||0,bq:Math.max(0,+o.bq|0),slot:Math.min(6,Math.max(0,+o.slot|0)),tied:o.tied==null?null:+o.tied});
+const readLocal=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return{}}};
+function put(id,n){
+  if(n)notes.set(id,n);else notes.delete(id);
+  render();
+}
+async function flush(id,again=0){
+  if(busy.has(id)||!queue.has(id)||!col)return;
+  busy.add(id);const n=queue.get(id);let ok=false;
+  try{n?await col.doc(id).set(n):await col.doc(id).delete();ok=true}
+  catch(e){
+    if(again<3&&e?.code!=='quota_exceeded')await new Promise(r=>setTimeout(r,1200*(again+1)+Math.random()*800));
+    else{busy.delete(id);say("That didn't save. Keep this page open.",'Try again',()=>{for(const i of queue.keys())flush(i)});return}
+  }
+  busy.delete(id);
+  if(ok&&queue.get(id)===n)queue.delete(id);
+  if(queue.has(id))flush(id,ok?0:again+1);
+}
+const status=t=>{$('status').textContent=t;$('status').hidden=!t};
+
+/* ---------- which flower is which ---------- */
+function groups(){                               // bouquet number -> its finished notes, each with a flower
+  const g=new Map();
+  for(const [id,n] of [...notes].filter(([,n])=>n.done).sort((a,b)=>a[1].done-b[1].done)){if(!g.has(n.bq))g.set(n.bq,[]);g.get(n.bq).push({id,n,slot:n.slot})}
+  for(const [b,a] of g){const used=new Set();for(const x of a){while(used.has(x.slot)&&used.size<MAX)x.slot=(x.slot+1)%MAX;used.add(x.slot);x.f=FL[b%FL.length]}}
+  return g;
+}
+// tied: the time it was made into a bouquet, 0 before that (1: made, but the time was not saved). Notes saved before that choice existed have null, and count as tied once a newer bouquet was begun
+const isTied=(b,g)=>{const a=g.get(b);return a.some(x=>x.n.tied)||a.every(x=>x.n.tied===null)&&b<Math.max(...g.keys())};
+const untied=g=>[...g.keys()].filter(b=>!isTied(b,g)).sort((a,b)=>a-b);
+const tiedOnes=g=>[...g].filter(([b])=>isTied(b,g)).sort((a,b)=>b[0]-a[0]);
+const flowerOf=(id,g=groups())=>g.get(notes.get(id)?.bq)?.find(x=>x.id===id);
+
+/* ---------- views ---------- */
+let view='notes',openId=null,from='notes',pageAt=0,fresh=null;
+function go(v,focus){
+  keep();view=v;
+  for(const s of ['notes','note','all','bouquets']){const e=$('v-'+s);e.hidden=s!==v;if(s==='notes'||s==='bouquets')e.style.display=s===v?'flex':'none'}
+  if(v==='bouquets')$('v-bouquets').dataset.sig='';if(v==='all')$('all').dataset.sig='';
+  render();scrollTo(0,0);
+  (typeof focus==='string'?$(focus):focus)?.focus?.({preventScroll:true});
+}
+function render(){
+  const g=groups();
+  if(view==='notes')drawNotes(g);
+  if(view==='all')drawAll(g);
+  if(view==='bouquets')drawPages(g);
+  if(view==='note'&&!notes.has(openId)&&ready){openId=null;go(from)}
+}
+
+/* ---------- the list ---------- */
+const rows=new Map(),beds=new Map();
+function drawNotes(g){
+  const show=[...notes].filter(([,n])=>!n.done||!isTied(n.bq,g)).sort((a,b)=>a[1].born-b[1].born),ids=new Set(show.map(x=>x[0]));
+  for(const [id,r] of rows)if(!ids.has(id)){r.li.remove();rows.delete(id)}
+  show.forEach(([id,n],i)=>{
+    let r=rows.get(id);
+    if(!r){
+      const li=el('li'),l=el('label'),c=el('input'),b=el('button');c.type='checkbox';l.append(c);li.append(l,b);
+      c.onchange=()=>c.checked?finish(id):unfinish(id);b.onclick=()=>openNote(id,'notes',b);rows.set(id,r={li,c,b});
+    }
+    if(r.b.textContent!==name(n))r.b.textContent=name(n);
+    r.c.setAttribute('aria-label','Finish: '+name(n));
+    r.c.checked=!!n.done;r.li.className=n.done?'ok':'';
+    if($('list').children[i]!==r.li)$('list').insertBefore(r.li,$('list').children[i]||null);
+  });
+  const open=untied(g),all=tiedOnes(g);$('toBouquets').hidden=!all.length;
+  const bed=g.get(open[0])||[];
+  const on=new Set(bed.map(x=>x.id));
+  for(const [id,d] of beds)if(!on.has(id)){d.remove();beds.delete(id)}
+  for(const x of bed){
+    let d=beds.get(x.id);
+    if(!d||d.dataset.f!==x.f.id+x.slot){d?.remove();d=el('div','fl');d.dataset.f=x.f.id+x.slot;const b=el('button');b.append(pic(x.f));b.onclick=()=>openNote(x.id,'notes',b);d.append(stem('M0 0'),b);if(x.id===fresh)d.classList.add('new');beds.set(x.id,d);$('garden').append(d)}
+    d.lastChild.setAttribute('aria-label',x.f.name+': '+name(x.n));d.x=x;
+  }
+  $('garden').classList.toggle('some',!!bed.length);
+  $('hint').hidden=!ready||notes.size>0;$('make').hidden=bed.length<MAX;
+  grow();
+}
+function grow(){
+  const G=$('garden'),W=G.clientWidth,H=G.clientHeight,s=Math.min(1.15,Math.max(.6,H/390)),k=.55+.45*Math.min(1,s);
+  if(!W)return;
+  for(const d of beds.values()){
+    const {f,slot}=d.x,[x,h0,lean]=PLOT[slot],w=f.w*k,h=h0*s,y=w*f.r*.6,sx=w*f.sx;
+    d.style.cssText=`left:${x*W-w/2}px;width:${w}px;height:${h}px;z-index:${slot>3?2:1}`;
+    d.querySelector('path').setAttribute('d',`M${sx} ${y}C${sx+6} ${y+(h-y)*.4} ${sx+lean-6} ${y+(h-y)*.7} ${sx+lean} ${h}`);
+  }
+}
+const ro=new ResizeObserver(grow);ro.observe($('garden'));
+
+// ticking changes the box, the colour of the text and one flower. Nothing moves, and unticking takes it back
+function finish(id){
+  keep();const n=notes.get(id);if(!n||n.done)return;
+  const g=groups(),open=untied(g).find(b=>g.get(b).length<MAX),b=open??Math.max(-1,...g.keys())+1,used=new Set((g.get(b)||[]).map(x=>x.slot));
+  let slot=0;while(used.has(slot))slot++;
+  fresh=id;put(id,{...n,done:Date.now(),bq:b,slot,tied:0});
+  $('told').textContent=flowerOf(id).f.name+' has grown';
+}
+function unfinish(id){const n=notes.get(id);if(!n)return;if(fresh===id)fresh=null;put(id,{...n,done:0,bq:0,slot:0,tied:null});$('told').textContent=''}
+$('make').onclick=()=>{
+  const g=groups(),a=g.get(untied(g)[0]);if(!a)return;
+  hush();fresh=null;pageAt=0;const now=Date.now();for(const x of a)put(x.id,{...notes.get(x.id),tied:now});
+  go('bouquets');$('v-bouquets').querySelector('.back').focus({preventScroll:true});
+};
+function commit(){
+  const t=$('draft').value.trim();if(!t||!ready)return;
+  $('draft').value='';hush();
+  put('n'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),clean({title:t,born:Date.now()}));
+  if(document.activeElement===$('draft'))$('add').scrollIntoView({block:'nearest'});
+}
+$('add').onsubmit=e=>{e.preventDefault();commit()};
+$('draft').addEventListener('blur',commit);
+
+/* ---------- small message with an action ---------- */
+let sayT=0;
+function say(t,label,fn){
+  clearTimeout(sayT);(view==='notes'||view==='gone'?$('slotNotes'):$('v-'+view)).append($('added'));$('addedText').textContent=t;
+  $('undo').hidden=!label;$('undo').textContent=label||'';$('undo').onclick=()=>{hush();fn()};$('added').hidden=false;
+  sayT=setTimeout(hush,label==='Try again'?60000:9000);grow();
+}
+function hush(){clearTimeout(sayT);$('added').hidden=true}
+
+/* ---------- one note ---------- */
+let editT=0;
+const fit=()=>{for(const i of ['n-title','n-body']){const t=$(i);t.style.height='auto';t.style.height=t.scrollHeight+'px'}};
+function openNote(id,back){
+  const n=notes.get(id);if(!n)return;
+  if(back)from=back;openId=id;hush();
+  const g=groups(),x=n.done&&isTied(n.bq,g)?flowerOf(id,g):null;
+  go('note');openId=id;
+  $('v-note').classList.toggle('done',!!x);
+  $('n-title').value=n.title;$('n-body').value=n.body;
+  $('n-tick').hidden=!!x;$('n-tick').checked=!!n.done;grown();$('n-flower').hidden=!x;$('n-done').hidden=!x;$('n-bouquet').replaceChildren();
+  if(x){
+    $('n-flower').src=''+x.f.id+'.png';$('n-date').textContent='Finished '+date(n.done);
+    $('n-bouquet').append(bouquet(g.get(n.bq),1.2,id));
+  }
+  fit();$('v-note').querySelector('.back').focus({preventScroll:true});
+}
+function grown(){const n=notes.get(openId),x=n?.done&&!isTied(n.bq,groups())?flowerOf(openId):null,i=$('n-grown');i.hidden=!x;if(x)i.src=''+x.f.id+'.png';i.className=x&&fresh===openId?'new':''}
+function keep(){
+  clearTimeout(editT);if(view!=='note'||!openId)return;
+  const n=notes.get(openId);if(!n)return;
+  const title=$('n-title').value,body=$('n-body').value;
+  if(title!==n.title||body!==n.body)put(openId,{...n,title,body});
+}
+for(const i of ['n-title','n-body'])$(i).oninput=()=>{fit();clearTimeout(editT);editT=setTimeout(keep,700)};
+$('n-title').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('n-body').focus()}};
+$('n-title').addEventListener('input',()=>{if($('n-title').value.includes('\n'))$('n-title').value=$('n-title').value.replace(/\n+/g,' ')});
+$('n-tick').onchange=()=>{keep();$('n-tick').checked?finish(openId):unfinish(openId);grown()};
+$('n-back').onclick=()=>{keep();const id=openId;openId=null;view='gone';unfinish(id);go('notes');rows.get(id)?.b.focus()};
+$('del').onclick=()=>{keep();const id=openId,n=notes.get(id);openId=null;view='gone';put(id,null);go('notes');say('Note deleted','Undo',()=>{const g=groups();if(n.done&&!(n.tied&&g.has(n.bq))&&(g.get(n.bq)||[]).length>=MAX)put(id,{...n,done:0,bq:0,slot:0,tied:null});else put(id,n)})};
+function leave(){
+  if(view==='note'){
+    keep();const id=openId,n=notes.get(id),f=from;openId=null;view='gone';
+    if(n&&!n.title.trim()&&!n.body.trim()&&!n.done)put(id,null);
+    go(f);(rows.get(id)?.b.isConnected&&f==='notes'?rows.get(id).b:beds.get(id)?.lastChild)?.focus?.({preventScroll:true});
+  }else if(view==='bouquets'){go('all');const b=$('all').children[pageAt]?.firstChild;b?.focus({preventScroll:true});b?.scrollIntoView({block:'nearest'})}
+  else if(view==='all')go('notes','toBouquets');
+}
+for(const b of document.querySelectorAll('.back')){b.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>';b.onclick=leave}
+addEventListener('keydown',e=>{if(e.key==='Escape')leave()});
+
+/* ---------- bouquets ---------- */
+function bouquet(items,k,only){
+  const d=el('div','bq');d.style.setProperty('--k',k);
+  const f=items[0].f,layer=(n,[x,y,w],c)=>{const i=el('img',c);i.src=''+n+'.png';i.alt='';i.style.cssText=`left:${x*k}px;top:${y*k}px;width:${w*k}px`;return i};
+  const shown=items.slice(0,MAX).sort((a,b)=>a.slot-b.slot);
+  const s=stem(shown.map(x=>{const p=f.spots[x.slot];return `M${p[0]} ${p[1]}L85 190`}),1);s.setAttribute('viewBox','0 0 200 262');s.style.cssText='left:0;top:0;width:100%;height:100%';
+  d.append(layer(f.id+'-under',f.under),layer('small-'+f.small[0],f.small.slice(1),only?'dim':''),s);
+  for(const x of shown){
+    const p=f.spots[x.slot],b=el('button',only&&only!==x.id?'dim':'');b.append(pic(x.f));b.tabIndex=-1;b.setAttribute('aria-hidden','true');
+    b.style.cssText=`left:${p[0]*k}px;top:${p[1]*k}px;width:${x.f.b*k}px`;
+    b.onclick=()=>{if(x.id!==only)openNote(x.id,only?null:view==='bouquets'?'bouquets':null)};d.append(b);
+  }
+  d.append(layer(f.id+'-over',f.over),layer(f.id+'-ties',[20,21,166]));
+  return d;
+}
+$('toBouquets').onclick=()=>{pageAt=0;hush();go('all');$('v-all').querySelector('.back').focus({preventScroll:true})};
+// a bouquet's date is the day it was made
+const finished=a=>date(Math.max(...a.map(x=>x.n.tied>1?x.n.tied:x.n.done)));
+function drawAll(g){
+  const all=tiedOnes(g);if(!all.length){if(ready)go('notes');return}
+  const sig=JSON.stringify(all.map(([b,a])=>[b,a.map(x=>[x.slot,x.n.tied])]));
+  if($('all').dataset.sig===sig)return;$('all').dataset.sig=sig;
+  $('all').replaceChildren(...all.map(([,a],i)=>{
+    const li=el('li'),b=el('button'),q=bouquet(a,.5);for(const x of q.querySelectorAll('button')){const s=el('span');s.style.cssText=x.style.cssText;s.append(...x.childNodes);x.replaceWith(s)}
+    b.append(q,el('span','',finished(a)));b.setAttribute('aria-label','Bouquet, '+finished(a));
+    b.onclick=()=>{pageAt=i;go('bouquets');$('v-bouquets').querySelector('.back').focus({preventScroll:true})};li.append(b);return li;
+  }));
+}
+function drawPages(g){
+  const all=tiedOnes(g);if(!all.length){if(ready)go('notes');return}
+  const sig=JSON.stringify(all.map(([b,a])=>[b,a.map(x=>[x.id,x.slot,name(x.n),x.n.tied])]));
+  if($('v-bouquets').dataset.sig===sig)return;$('v-bouquets').dataset.sig=sig;
+  $('pages').replaceChildren(...all.map(([,a])=>{
+    const p=el('article','page'),h=el('h1','',finished(a)),u=el('ul','press');h.style.marginTop='12px';
+    for(const x of a.slice().sort((q,r)=>q.n.done-r.n.done)){
+      const li=el('li'),b=el('button'),s=el('span','pic'),m=pic(x.f),v=stem('M10 0C14 26 7 50 10 76',1.6);
+      m.style.width=x.f.b*1.25+'px';v.setAttribute('viewBox','0 0 20 76');
+      s.append(v,m);b.append(s,el('span','name',name(x.n)));b.onclick=()=>openNote(x.id,'bouquets',b);li.append(b);u.append(li);
+    }
+    p.append(bouquet(a,1),h,u);return p;
+  }));
+  pageAt=Math.min(pageAt,all.length-1);
+  $('dots').hidden=all.length<2;
+  $('pages').scrollLeft=pageAt*$('pages').clientWidth;mark();
+}
+function mark(){
+  const n=$('pages').children.length;
+  // at most seven dots, so they always fit; with more bouquets they follow along
+  const first=Math.max(0,Math.min(pageAt-3,n-7)),had=$('dots').contains(document.activeElement);
+  $('dots').replaceChildren(...[...Array(Math.min(n,7))].map((_,k)=>{const i=first+k,b=el('button');b.setAttribute('aria-label','Bouquet '+(i+1)+' of '+n);if(i===pageAt)b.setAttribute('aria-current','true');b.onclick=()=>turn(i-pageAt);return b}));
+  if(had)$('dots').children[pageAt-first].focus({preventScroll:true});
+  [...$('pages').children].forEach((p,i)=>p.inert=i!==pageAt);
+}
+$('pages').addEventListener('scroll',()=>{if(view!=='bouquets')return;const p=Math.round($('pages').scrollLeft/$('pages').clientWidth);if(p!==pageAt){pageAt=p;mark()}});
+const turn=d=>{const p=$('pages').children[pageAt+d];p&&$('pages').scrollTo({left:p.offsetLeft-$('pages').offsetLeft,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+addEventListener('keydown',e=>{if(view==='bouquets'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();turn(e.key==='ArrowLeft'?-1:1)}});
+
+/* ---------- start ---------- */
+// sample notes: five of seven are done, and three older bouquets
+const D=864e5,now=Date.now(),late=now-now%D;
+const LIST=['Pasta for Friday','Call the dentist','Book train to Bergen','Gift for mum','Water the basil','Return library books','Pay the rent'];
+const OLD=[[3,12,['Buy stamps','Wash the car','Dinner with Ida','Renew passport','Clean the oven','Call grandma','Fix the lamp']],[2,33,['Return parcel','Mend the coat','Tea with Anne','Pay phone bill','New shoes','Plan the trip','Bake bread']],[1,54,['Paint the fence','Buy candles','Water the fig','Send the form','Oil the bike','Lunch with Ola','Sort the photos']]];
+LIST.forEach((t,i)=>notes.set('n'+i,clean({title:t,body:i?'':'Lemon, peas, feta\nServe with bread',born:i+1,done:i<5?late-(9-i)*D/2:0,bq:4,slot:i<5?i:0,tied:i<5?0:null})));
+for(const [b,ago,names] of OLD)names.forEach((t,i)=>notes.set('o'+b+i,clean({title:t,born:1,done:late-ago*D-(7-i)*D,bq:b,slot:i,tied:late-ago*D})));
+ready=true;go('notes');
+}
+</script>
+</body>
+</html>
