@@ -1,5 +1,5 @@
 // lets the app open without internet. The version changes with every build, so a new version is picked up by itself
-const CACHE='bouquet-notes-e03ba5d48c';
+const CACHE='bouquet-notes-1002437414';
 const FILES=[
  "./",
  "calla-over.png",

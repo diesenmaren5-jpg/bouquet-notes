@@ -72,30 +72,32 @@ input[type=checkbox]:checked{background-color:var(--primary);border-color:var(--
 #n-body,#n-title{display:block;width:100%;resize:none;overflow:hidden;outline:0;box-shadow:none}
 #n-title{font-size:22px;line-height:28px;font-weight:600}
 #n-body{min-height:96px;margin:12px 0 0 34px;width:calc(100% - 34px)}
+#n-grown{position:relative;height:300px;margin-top:auto;overflow:clip}
 .open{display:flex;gap:14px;align-items:flex-start}
 .open input{margin-top:4px}
-.open img{height:40px;margin-top:-6px;flex:none}
+#n-flower{position:relative;flex:none;width:30px;height:76px}
+#n-flower img{position:absolute;left:0;top:0;width:100%}
+#n-flower svg{position:absolute;inset:0;width:100%;height:100%}
 #v-note.done #n-body{margin-left:0;width:100%;min-height:72px}
 #v-note.done .open{align-items:center}
-#v-note.done .open img{margin:0}
 </style>
-<section id="v-note" hidden>
+<section id="v-note" hidden style="display:flex;flex-direction:column;flex:1">
   <div class="bar"><button type="button" class="icon back" aria-label="Back"></button><button type="button" class="btn ghost" id="del">Delete</button></div>
   <div id="n-bouquet"></div>
   <div style="padding:24px">
-    <div class="open"><input type="checkbox" id="n-tick" aria-label="Finish this note"><img id="n-flower" alt=""><textarea id="n-title" rows="1" aria-label="Title" placeholder="Title"></textarea></div>
+    <div class="open"><input type="checkbox" id="n-tick" aria-label="Finish this note"><span id="n-flower"></span><textarea id="n-title" rows="1" aria-label="Title" placeholder="Title"></textarea></div>
     <textarea id="n-body" aria-label="Note" placeholder="Write more"></textarea>
-    <img id="n-grown" alt="" style="height:56px;margin:8px 0 0 34px" hidden>
     <div id="n-done"><p class="small" id="n-date" style="margin:8px 0 20px"></p><button type="button" class="btn outline" id="n-back">Put back in the list</button></div>
   </div>
+  <div id="n-grown" hidden></div>
 </section>
 
 <style>
 .bq{--k:1;position:relative;width:calc(200px*var(--k));height:calc(262px*var(--k));margin:auto}
 .bq>img,.bq>svg{position:absolute;pointer-events:none}
-.bq>button,.bq>span{position:absolute;transform:translate(-50%,-50%);border-radius:8px;transition:opacity .3s}
+.bq>button,.bq>span{position:absolute;transform:translate(-50%,-50%);border-radius:8px}
 .bq>button img,.bq>span img{width:100%}
-.bq>.dim{opacity:.22}
+.bq>.dim{filter:saturate(.45) contrast(.45) brightness(1.4)}
 </style>
 <style>
 #all{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 0;list-style:none;margin:12px auto 0;padding:0 12px 32px;width:100%}
@@ -292,12 +294,19 @@ function openNote(id,back){
   $('n-title').value=n.title;$('n-body').value=n.body;
   $('n-tick').hidden=!!x;$('n-tick').checked=!!n.done;grown();$('n-flower').hidden=!x;$('n-done').hidden=!x;$('n-bouquet').replaceChildren();
   if(x){
-    $('n-flower').src=''+x.f.id+'.png';$('n-date').textContent='Finished '+date(n.done);
+    {const f=x.f,a=30*f.sx,y=30*f.r*.6,i=stem(`M${a} ${y}C${a+3} ${y+(76-y)*.4} ${a-3} ${y+(76-y)*.7} ${a} 76`,1.6);$('n-flower').replaceChildren(i,pic(f))}$('n-date').textContent='Finished '+date(n.done);
     $('n-bouquet').append(bouquet(g.get(n.bq),1.2,id));
   }
   fit();$('v-note').querySelector('.back').focus({preventScroll:true});
 }
-function grown(){const n=notes.get(openId),x=n?.done&&!isTied(n.bq,groups())?flowerOf(openId):null,i=$('n-grown');i.hidden=!x;if(x)i.src=''+x.f.id+'.png';i.className=x&&fresh===openId?'new':''}
+// the note's own flower, on its stem, in the same place across the page as in the garden
+function grown(){
+  const n=notes.get(openId),x=n?.done&&!isTied(n.bq,groups())?flowerOf(openId):null,G=$('n-grown');G.hidden=!x;G.replaceChildren();if(!x)return;
+  const d=el('div','fl'),[at,,lean]=PLOT[x.slot],w=x.f.w*1.15,h=270,y=w*x.f.r*.6,sx=w*x.f.sx,i=pic(x.f);
+  d.style.cssText=`left:calc(${at*100}% - ${w/2}px);width:${w}px;height:${h}px`;i.style.cssText='position:absolute;left:0;top:0';
+  d.append(stem(`M${sx} ${y}C${sx+6} ${y+(h-y)*.4} ${sx+lean-6} ${y+(h-y)*.7} ${sx+lean} ${h}`),i);
+  if(fresh===openId)d.classList.add('new');G.append(d);
+}
 function keep(){
   clearTimeout(editT);if(view!=='note'||!openId)return;
   const n=notes.get(openId);if(!n)return;
